@@ -413,10 +413,8 @@ void ToolGraph::mousePressEvent(QMouseEvent* e)
 		{
 			m_canMove = true;
 
-			auto boxSize = h->GetBox().Size();
-			const auto intersectionNormalized = 2 * Vector2(intersectionPoint[0] / boxSize[0],
-			                                                intersectionPoint[1] / boxSize[1]);
-			m_nodeToMove = getClosestNode(intersectionNormalized);
+			const auto intersectionPos = Vector2(intersectionPoint[0], intersectionPoint[1]);
+			m_nodeToMove = getClosestNode(intersectionPos);
 			createSprings();
 			glBindBuffer(GL_COPY_READ_BUFFER, m_parent->getHFBuffer().GetBuffer());
 			glBindBuffer(GL_COPY_WRITE_BUFFER, m_hfBuffer.GetBuffer());
@@ -441,19 +439,17 @@ void ToolGraph::mouseMoveEvent(QMouseEvent* e)
 
 		if (h->Intersect(ray, t, intersectionPoint, h->GetBox(), h->K()))
 		{
-			auto boxSize = h->GetBox().Size();
-			const auto intersectionNormalized = 2 * Vector2(intersectionPoint[0] / boxSize[0],
-			                                                intersectionPoint[1] / boxSize[1]);
-			m_lastIntersection = intersectionNormalized;
+			const auto intersectionPos = Vector2(intersectionPoint[0], intersectionPoint[1]);
+			m_lastIntersection = intersectionPos;
 			if (m_canMove)
 			{
-				const auto offset = intersectionNormalized - m_oldPos;
+				const auto offset = intersectionPos - m_oldPos;
 				moveNode(m_nodeToMove, offset);
 			}
 
-			m_oldPos = intersectionNormalized;
+			m_oldPos = intersectionPos;
 
-			fillSelectionNodes(getClosestNode(intersectionNormalized));
+			fillSelectionNodes(getClosestNode(intersectionPos));
 			updateRenderer();
 		}
 	}
@@ -654,13 +650,11 @@ void ToolGraph::updateRenderer()
 
 	const HeightField* hf = (HeightField*)m_parent->getHF();
 
-	auto normPos = [&](const Vector2& pos) { return pos * 1250.; };
-
 	int cpt = 0;
 	for (const auto& node : m_graphCrest)
 	{
 		const auto& color = m_nodesSelection.contains(&node) ? colorNodeSelected : colorNode;
-		const Circle2 circle(normPos(node.pos()), 10.);
+		const Circle2 circle(node.pos(), 10.);
 		for (int i = 1; i < m_nodeCircleSegment; i++)
 		{
 			Vector2 previousPos = circle.Vertex(2. * Math::Pi * static_cast<double>(i - 1) / m_nodeCircleSegment);
@@ -682,10 +676,10 @@ void ToolGraph::updateRenderer()
 		// Edge
 		for (const auto& edge : node.connectedTo())
 		{
-			points[cpt] = VectorFloat(hf->Vertex(normPos(edge.orig->pos())));
+			points[cpt] = VectorFloat(hf->Vertex(edge.orig->pos()));
 			colors[cpt] = colorEdge;
 			cpt++;
-			points[cpt] = VectorFloat(hf->Vertex(normPos(edge.dest->pos())));
+			points[cpt] = VectorFloat(hf->Vertex(edge.dest->pos()));
 			colors[cpt] = colorEdge;
 			cpt++;
 		}
@@ -696,7 +690,7 @@ void ToolGraph::updateRenderer()
 		QVector<Vector> influencePoints{};
 		for (auto& node : m_nodesSelection)
 		{
-			const Circle2 circle(normPos(node->pos()), 1250. * m_influenceRadius);
+			const Circle2 circle(node->pos(), m_influenceRadius);
 			int nb = m_nodeCircleSegment * static_cast<int>(m_nodesSelection.size());
 			for (int i = 0; i < nb; i++)
 			{
@@ -707,7 +701,7 @@ void ToolGraph::updateRenderer()
 				{
 					if (n == node)
 						continue;
-					const Circle2 circle(normPos(n->pos()), 1250. * m_influenceRadius);
+					const Circle2 circle(n->pos(), m_influenceRadius);
 					if (circle.Inside(pos) || circle.Inside(nextPos))
 					{
 						isDrawn = false;
