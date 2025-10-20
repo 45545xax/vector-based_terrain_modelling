@@ -328,15 +328,14 @@ void GraphControl::createCrestRiverGraph(Graph& crest, Graph& river, const Heigh
 	{
 		for (int j = 0; j < hf.GetSizeY(); j++)
 		{
-			double x = (2. * (static_cast<float>(i) / hf.GetSizeX())) - 1.;
-			double y = (2. * (static_cast<float>(j) / hf.GetSizeY())) - 1.;
+			Vector2 pos = hf.ArrayVertex(i, j);
 			if (skeletonCrest(i, j) == 1)
 			{
-				indexesArrayCrest(i, j) = crest.addNode(Vector2(x, y));
+				indexesArrayCrest(i, j) = crest.addNode(pos);
 			}
 			if (skeletonRiver(i, j) == 1)
 			{
-				indexesArrayRiver(i, j) = river.addNode(Vector2(x, y));
+				indexesArrayRiver(i, j) = river.addNode(pos);
 			}
 		}
 	}
